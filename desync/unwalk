@@ -1,0 +1,93 @@
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Character
+local function getChar()
+    return LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+end
+
+-- States
+local desyncEnabled = false
+local unwalkEnabled = false
+local desyncConnection
+
+-- GUI
+local gui = Instance.new("ScreenGui", game.CoreGui)
+gui.Name = "SimpleExploitGUI"
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.fromOffset(200, 120)
+frame.Position = UDim2.fromScale(0.5, 0.5)
+frame.AnchorPoint = Vector2.new(0.5, 0.5)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.BorderSizePixel = 0
+
+local corner = Instance.new("UICorner", frame)
+corner.CornerRadius = UDim.new(0, 10)
+
+local function makeButton(text, yPos)
+    local btn = Instance.new("TextButton", frame)
+    btn.Size = UDim2.new(1, -20, 0, 35)
+    btn.Position = UDim2.new(0, 10, 0, yPos)
+    btn.Text = text
+    btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.BorderSizePixel = 0
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextSize = 16
+
+    local c = Instance.new("UICorner", btn)
+    c.CornerRadius = UDim.new(0, 8)
+
+    return btn
+end
+
+local desyncBtn = makeButton("Desync: OFF", 10)
+local unwalkBtn = makeButton("Unwalk: OFF", 55)
+
+-- Desync logic
+local function startDesync()
+    desyncConnection = RunService.Heartbeat:Connect(function()
+        local char = getChar()
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.CFrame = hrp.CFrame * CFrame.new(
+                math.random(-5,5),
+                0,
+                math.random(-5,5)
+            )
+        end
+    end)
+end
+
+local function stopDesync()
+    if desyncConnection then
+        desyncConnection:Disconnect()
+        desyncConnection = nil
+    end
+end
+
+-- Button connections
+desyncBtn.MouseButton1Click:Connect(function()
+    desyncEnabled = not desyncEnabled
+    desyncBtn.Text = "Desync: " .. (desyncEnabled and "ON" or "OFF")
+
+    if desyncEnabled then
+        startDesync()
+    else
+        stopDesync()
+    end
+end)
+
+unwalkBtn.MouseButton1Click:Connect(function()
+    unwalkEnabled = not unwalkEnabled
+    unwalkBtn.Text = "Unwalk: " .. (unwalkEnabled and "ON" or "OFF")
+
+    local char = getChar()
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.WalkSpeed = unwalkEnabled and 0 or 16
+    end
+end)
